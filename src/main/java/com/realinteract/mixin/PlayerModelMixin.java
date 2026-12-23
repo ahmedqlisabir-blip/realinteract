@@ -24,145 +24,183 @@ public abstract class PlayerModelMixin {
         AnimConfig cfg = AnimConfig.INSTANCE;
         float pt = ageInTicks - p.tickCount;
 
-        // 1. Повороты корпуса вслед за головой
-        if (cfg.turn && !p.isPassenger()) {
-            float twist = Mth.clamp(netHeadYaw * ((float) Math.PI / 180F) * 0.22F, -0.35F, 0.35F);
-            m.body.yRot += twist;
-            m.rightArm.yRot += twist * 0.6F;
-            m.leftArm.yRot += twist * 0.6F;
+        // Всегда сбрасываем поля, которые ванилла не обнуляет сама
+        m.body.zRot = 0.0F;
+        m.head.zRot = 0.0F;
+        m.rightLeg.zRot = 0.0F;
+        m.leftLeg.zRot = 0.0F;
+        m.rightLeg.yRot = 0.0F;
+        m.leftLeg.yRot = 0.0F;
+        float baseBodyX = p.isCrouching() ? 0.5F : 0.0F;
+        float baseLegZ  = p.isCrouching() ? 4.0F : 0.0F;
+        m.rightLeg.z = baseLegZ;
+        m.leftLeg.z  = baseLegZ;
+
+        if (p.isSleeping() || p.isFallFlying() || p.isVisuallySwimming()) {
+            copyOverlays(m);
+            return;
         }
 
-        // 2. Дыхание в покое
-        if (cfg.idle && limbSwingAmt < 0.08F && p.onGround()) {
+        // Красивая посадка на стул / диван
+        if (p.isPassenger()) {
             float br = Mth.sin(ageInTicks * 0.065F);
-            m.body.xRot += br * 0.025F;
-            m.rightArm.zRot += br * 0.03F + 0.035F;
-            m.leftArm.zRot -= br * 0.03F + 0.035F;
-            m.head.xRot += br * 0.02F;
+            m.body.xRot = 0.06F + br * 0.02F;
+            m.rightLeg.xRot = -1.42F; m.rightLeg.yRot = 0.14F;
+            m.leftLeg.xRot  = -1.42F; m.leftLeg.yRot  = -0.14F;
+            m.rightArm.xRot = -0.45F + br * 0.02F; m.rightArm.zRot = 0.06F;
+            m.leftArm.xRot  = -0.45F + br * 0.02F; m.leftArm.zRot  = -0.06F;
+            copyOverlays(m);
+            return;
         }
 
-        // 3. Ходьба и бег
+        if (cfg.turn) {
+            float twist = Mth.clamp(netHeadYaw * ((float) Math.PI / 180F) * 0.28F, -0.40F, 0.40F);
+            m.body.yRot = Mth.clamp(m.body.yRot + twist, -0.55F, 0.55F);
+            m.rightArm.yRot += twist * 0.65F;
+            m.leftArm.yRot  += twist * 0.65F;
+        }
+
+        if (cfg.idle && limbSwingAmt < 0.08F && p.onGround()) {
+            float br = Mth.sin(ageInTicks * 0.08F);
+            m.body.xRot += br * 0.045F;
+            m.head.xRot += br * 0.04F;
+            m.rightArm.zRot += 0.07F + br * 0.06F;
+            m.leftArm.zRot  -= 0.07F + br * 0.06F;
+            m.rightArm.xRot += br * 0.04F;
+            m.leftArm.xRot  += br * 0.04F;
+        }
+
         if (limbSwingAmt >= 0.08F && p.onGround() && !p.isInWater()) {
+            float s = Mth.sin(limbSwing * 0.6662F) * Math.min(limbSwingAmt, 1.0F);
             if (p.isSprinting() && cfg.run) {
-                float bob = Mth.abs(Mth.sin(limbSwing * 0.6662F)) * 0.12F;
-                m.body.xRot += 0.24F + bob;
-                m.head.xRot -= 0.12F;
-                m.rightArm.xRot *= 1.25F;
-                m.leftArm.xRot *= 1.25F;
-                m.rightLeg.xRot *= 1.15F;
-                m.leftLeg.xRot *= 1.15F;
+                float bob = Mth.abs(Mth.sin(limbSwing * 0.6662F)) * 0.10F;
+                m.body.xRot += 0.34F + bob;
+                m.head.xRot -= 0.24F;
+                m.body.yRot += s * 0.16F;
+                m.rightArm.xRot = Mth.clamp(m.rightArm.xRot * 1.45F, -1.85F, 1.85F);
+                m.leftArm.xRot  = Mth.clamp(m.leftArm.xRot * 1.45F, -1.85F, 1.85F);
+                m.rightLeg.xRot = Mth.clamp(m.rightLeg.xRot * 1.25F, -1.5F, 1.5F);
+                m.leftLeg.xRot  = Mth.clamp(m.leftLeg.xRot * 1.25F, -1.5F, 1.5F);
             } else if (cfg.walk) {
-                float sway = Mth.sin(limbSwing * 0.6662F) * limbSwingAmt;
-                m.body.zRot += sway * 0.06F;
-                m.body.yRot += sway * 0.10F;
-                m.rightArm.zRot += 0.04F;
-                m.leftArm.zRot -= 0.04F;
+                m.body.xRot += 0.08F;
+                m.body.zRot = s * 0.07F;
+                m.body.yRot += s * 0.18F;
+                m.rightArm.zRot += 0.06F;
+                m.leftArm.zRot  -= 0.06F;
+                m.rightArm.xRot = Mth.clamp(m.rightArm.xRot * 1.25F, -1.4F, 1.4F);
+                m.leftArm.xRot  = Mth.clamp(m.leftArm.xRot * 1.25F, -1.4F, 1.4F);
             }
         }
 
-        // 4. Более глубокое приседание
         if (cfg.crouch && p.isCrouching()) {
-            m.body.xRot += 0.16F;
-            m.rightLeg.xRot -= 0.22F;
-            m.leftLeg.xRot -= 0.22F;
+            m.body.xRot += 0.24F;
+            m.head.xRot -= 0.14F;
+            m.rightLeg.xRot -= 0.26F;
+            m.leftLeg.xRot  -= 0.26F;
         }
 
-        // 5. Прыжок и приземление
         if (cfg.jump && !p.isInWater() && !p.onClimbable()) {
-            if (!p.onGround() && p.getDeltaMovement().y > 0.12) {
-                m.rightLeg.xRot = -0.45F; m.leftLeg.xRot = 0.25F;
-                m.rightArm.xRot = -0.55F; m.leftArm.xRot = -0.35F;
+            if (!p.onGround() && p.getDeltaMovement().y > 0.10) {
+                m.body.xRot += 0.18F;
+                m.rightLeg.xRot = -0.60F; m.leftLeg.xRot = 0.35F;
+                m.rightArm.xRot = -0.80F; m.leftArm.xRot = -0.45F;
             }
             int land = ClientAnimState.getLanding(p.getUUID());
             if (land > 0) {
                 float sq = Mth.sin((land / 7.0F) * (float) Math.PI);
-                m.body.xRot += sq * 0.28F;
-                m.rightLeg.xRot -= sq * 0.35F;
-                m.leftLeg.xRot -= sq * 0.35F;
-                m.rightArm.zRot += sq * 0.22F;
-                m.leftArm.zRot -= sq * 0.22F;
+                m.body.xRot += sq * 0.42F;
+                m.rightLeg.xRot -= sq * 0.45F;
+                m.leftLeg.xRot  -= sq * 0.45F;
+                m.rightArm.zRot += sq * 0.35F;
+                m.leftArm.zRot  -= sq * 0.35F;
             }
         }
 
-        // 6. Падение с высоты
-        if (cfg.fall && !p.onGround() && p.getDeltaMovement().y < -0.32 && !p.isInWater() && !p.isFallFlying()) {
+        if (cfg.fall && !p.onGround() && p.getDeltaMovement().y < -0.30 && !p.isInWater()) {
             float fl = Mth.sin(ageInTicks * 0.55F);
-            m.rightArm.zRot = 1.15F + fl * 0.25F;
-            m.leftArm.zRot = -1.15F - fl * 0.25F;
-            m.rightArm.xRot = -0.6F; m.leftArm.xRot = -0.6F;
-            m.rightLeg.xRot = fl * 0.35F; m.leftLeg.xRot = -fl * 0.35F;
+            m.rightArm.zRot = 1.40F + fl * 0.28F;
+            m.leftArm.zRot  = -1.40F - fl * 0.28F;
+            m.rightArm.xRot = -0.75F; m.leftArm.xRot = -0.75F;
+            m.rightLeg.xRot = fl * 0.45F; m.leftLeg.xRot = -fl * 0.45F;
         }
 
-        // 7. Плавание
         if (cfg.swim && p.isInWater() && !p.onGround()) {
-            float sw = ageInTicks * 0.32F;
-            m.rightArm.xRot = -1.8F + Mth.sin(sw) * 0.85F;
-            m.leftArm.xRot = -1.8F - Mth.sin(sw) * 0.85F;
-            m.rightLeg.xRot = Mth.sin(sw * 1.6F) * 0.55F;
-            m.leftLeg.xRot = -Mth.sin(sw * 1.6F) * 0.55F;
+            float sw = ageInTicks * 0.34F;
+            m.body.xRot += 0.28F;
+            m.rightArm.xRot = -1.9F + Mth.sin(sw) * 0.95F;
+            m.leftArm.xRot  = -1.9F - Mth.sin(sw) * 0.95F;
+            m.rightLeg.xRot = Mth.sin(sw * 1.6F) * 0.65F;
+            m.leftLeg.xRot  = -Mth.sin(sw * 1.6F) * 0.65F;
         }
 
-        // 8. Подъём по лестнице
         if (cfg.climb && p.onClimbable() && !p.onGround()) {
-            float cl = ageInTicks * 0.42F;
-            m.rightArm.xRot = -1.9F + Mth.sin(cl) * 0.55F;
-            m.leftArm.xRot = -1.9F - Mth.sin(cl) * 0.55F;
-            m.rightLeg.xRot = -0.5F - Mth.sin(cl) * 0.45F;
-            m.leftLeg.xRot = -0.5F + Mth.sin(cl) * 0.45F;
+            float cl = ageInTicks * 0.44F;
+            m.rightArm.xRot = -2.0F + Mth.sin(cl) * 0.65F;
+            m.leftArm.xRot  = -2.0F - Mth.sin(cl) * 0.65F;
+            m.rightLeg.xRot = -0.55F - Mth.sin(cl) * 0.55F;
+            m.leftLeg.xRot  = -0.55F + Mth.sin(cl) * 0.55F;
         }
 
-        // 9. Синхронизированное взаимодействие (видно всем игрокам!) с учётом высоты цели
         if (cfg.interact) {
             ActiveInteract ai = ClientAnimState.get(p.getUUID());
             if (ai != null) {
                 float pr = ai.progress(pt);
-                float env = Mth.sin(pr * (float) Math.PI); // плавный вход -> пик -> возврат
+                float env = Mth.sin(pr * (float) Math.PI);
                 float yOff = ai.targetY;
-                float bend = yOff < 0.85F ? (0.85F - yOff) * 0.65F : (yOff < 1.15F ? 0.12F : -0.05F);
-                float armPitch = yOff < 0.85F ? -0.95F : (yOff > 1.45F ? -2.25F : -1.48F);
+                float bend = yOff < 0.85F ? Math.min(0.55F, (0.95F - yOff) * 0.70F) : (yOff < 1.15F ? 0.16F : -0.06F);
+                float armPitch = yOff < 0.85F ? -0.90F : (yOff > 1.45F ? -2.35F : -1.58F);
 
                 switch (ai.kind) {
                     case RealInteractNetwork.ANIM_WARDROBE -> {
-                        m.body.xRot += bend * env * 0.6F;
+                        m.body.xRot += bend * env * 0.65F;
                         m.rightArm.xRot = Mth.lerp(env, m.rightArm.xRot, armPitch);
-                        m.rightArm.yRot = Mth.lerp(env, m.rightArm.yRot, -0.45F * pr);
-                        m.leftArm.xRot = Mth.lerp(env * 0.8F, m.leftArm.xRot, armPitch + 0.12F);
-                        m.leftArm.yRot = Mth.lerp(env * 0.8F, m.leftArm.yRot, 0.35F * pr);
+                        m.rightArm.yRot = Mth.lerp(env, m.rightArm.yRot, -0.58F * pr);
+                        m.leftArm.xRot  = Mth.lerp(env * 0.85F, m.leftArm.xRot, armPitch + 0.12F);
+                        m.leftArm.yRot  = Mth.lerp(env * 0.85F, m.leftArm.yRot, 0.48F * pr);
                     }
                     case RealInteractNetwork.ANIM_DRAWER -> {
                         float pull = pr < 0.5F ? pr * 2F : (1F - pr) * 2F;
-                        m.body.xRot += Math.max(0.28F, bend) * env;
-                        m.rightArm.xRot = Mth.lerp(env, m.rightArm.xRot, armPitch + 0.35F * pull);
-                        m.rightArm.zRot += env * 0.10F;
+                        m.body.xRot += Math.max(0.38F, bend) * env;
+                        m.rightArm.xRot = Mth.lerp(env, m.rightArm.xRot, armPitch + 0.44F * pull);
+                        m.rightArm.zRot += env * 0.12F;
                     }
                     case RealInteractNetwork.ANIM_CHEST -> {
-                        m.body.xRot += Math.max(0.32F, bend) * env;
-                        m.rightArm.xRot = Mth.lerp(env, m.rightArm.xRot, -1.1F - 0.55F * pr);
-                        m.leftArm.xRot = Mth.lerp(env, m.leftArm.xRot, -1.1F - 0.55F * pr);
+                        m.body.xRot += Math.max(0.42F, bend) * env;
+                        m.rightArm.xRot = Mth.lerp(env, m.rightArm.xRot, -1.05F - 0.68F * pr);
+                        m.leftArm.xRot  = Mth.lerp(env, m.leftArm.xRot, -1.05F - 0.68F * pr);
                     }
                     case RealInteractNetwork.ANIM_DOOR, RealInteractNetwork.ANIM_TRAPDOOR -> {
-                        m.body.xRot += bend * env * 0.7F;
+                        m.body.xRot += bend * env * 0.75F;
                         m.rightArm.xRot = Mth.lerp(env, m.rightArm.xRot, armPitch);
-                        m.rightArm.yRot = Mth.lerp(env, m.rightArm.yRot, -0.25F * env);
+                        m.rightArm.yRot = Mth.lerp(env, m.rightArm.yRot, -0.34F * env);
                     }
                     case RealInteractNetwork.ANIM_SHELF -> {
-                        m.body.xRot += bend * env * 0.45F;
+                        m.body.xRot += bend * env * 0.5F;
                         m.rightArm.xRot = Mth.lerp(env, m.rightArm.xRot, armPitch);
                     }
                     case RealInteractNetwork.ANIM_BED -> {
-                        m.body.xRot += 0.25F * env;
+                        m.body.xRot += 0.30F * env;
                         m.rightLeg.xRot = Mth.lerp(env, m.rightLeg.xRot, -1.35F);
-                        m.leftLeg.xRot = Mth.lerp(env, m.leftLeg.xRot, -1.35F);
+                        m.leftLeg.xRot  = Mth.lerp(env, m.leftLeg.xRot, -1.35F);
                     }
                     case RealInteractNetwork.ANIM_CLOSE -> {
-                        m.body.xRot += 0.16F * env;
-                        m.rightArm.xRot = Mth.lerp(env, m.rightArm.xRot, -1.52F);
-                        m.rightArm.yRot = Mth.lerp(env, m.rightArm.yRot, 0.25F * (1F - pr));
+                        m.body.xRot += 0.22F * env;
+                        m.rightArm.xRot = Mth.lerp(env, m.rightArm.xRot, -1.55F);
+                        m.rightArm.yRot = Mth.lerp(env, m.rightArm.yRot, 0.32F * (1F - pr));
                     }
                 }
             }
         }
 
+        // Жёстко соединяем поясницу и ноги при любом наклоне корпуса
+        float extraX = m.body.xRot - baseBodyX;
+        m.rightLeg.z = baseLegZ + Mth.sin(extraX) * 10.5F;
+        m.leftLeg.z  = baseLegZ + Mth.sin(extraX) * 10.5F;
+
+        copyOverlays(m);
+    }
+
+    private static void copyOverlays(PlayerModel<?> m) {
         m.hat.copyFrom(m.head);
         m.jacket.copyFrom(m.body);
         m.rightSleeve.copyFrom(m.rightArm);
