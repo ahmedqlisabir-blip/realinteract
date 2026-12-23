@@ -1,0 +1,88 @@
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+    id 'org.spongepowered.mixin' version '0.7-SNAPSHOT'
+}
+
+group = 'com.realinteract'
+version = '1.0.0'
+base { archivesName = 'realinteract' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    copyIdeResources = true
+}
+
+mixin {
+    add sourceSets.main, 'realinteract.refmap.json'
+    config 'realinteract.mixins.json'
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.3.0'
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+tasks.register('generateAssets') {
+    def texDir = file('src/main/resources/assets/realinteract/textures/block')
+    def bsDir  = file('src/main/resources/assets/realinteract/blockstates')
+    def bmDir  = file('src/main/resources/assets/realinteract/models/block')
+    def imDir  = file('src/main/resources/assets/realinteract/models/item')
+    outputs.dirs(texDir, bsDir, bmDir, imDir)
+    doLast {
+        System.setProperty('java.awt.headless', 'true')
+        [texDir, bsDir, bmDir, imDir].each { it.mkdirs() }
+
+        def makeTex = { String name, int[] palette ->
+            def img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    int idx = (y % 4 == 0) ? 0 : ((x + y * 3) % 7 == 0 ? 3 : ((x * 5 + y) % 5 == 0 ? 2 : 1))
+                    img.setRGB(x, y, palette[idx])
+                }
+            }
+            ImageIO.write(img, 'PNG', new File(texDir, name + '.png'))
+        }
+        makeTex('oak_wood',     [(int)0xFF6B4728,(int)0xFF9A6D41,(int)0xFFAD7D4D,(int)0xFF815933])
+        makeTex('dark_wood',    [(int)0xFF3A2312,(int)0xFF5A3A21,(int)0xFF6E482B,(int)0xFF492E19])
+        makeTex('handle_metal', [(int)0xFF8F6F30,(int)0xFFC9A452,(int)0xFFE2C374,(int)0xFFB08D40])
+        makeTex('cushion',      [(int)0xFF5A2125,(int)0xFF7D3438,(int)0xFF924347,(int)0xFF6C2B2E])
+
+        ['wardrobe','nightstand','dresser','chair','sofa','shelf','table'].each { String id ->
+            new File(bsDir, id + '.json').text = '{"variants":{"":{"model":"realinteract:block/' + id + '"}}}'
+            new File(bmDir, id + '.json').text = '{"textures":{"particle":"realinteract:block/oak_wood"}}'
+        }
+
+        def itemModels = [
+            wardrobe:   '{"textures":{"w":"realinteract:block/oak_wood","d":"realinteract:block/dark_wood","m":"realinteract:block/handle_metal"},"elements":[{"from":[1,0,2],"to":[15,16,14],"faces":{"north":{"texture":"#w"},"south":{"texture":"#w"},"east":{"texture":"#d"},"west":{"texture":"#d"},"up":{"texture":"#d"},"down":{"texture":"#d"}}},{"from":[6,6,1],"to":[7,9,2],"faces":{"north":{"texture":"#m"},"south":{"texture":"#m"},"east":{"texture":"#m"},"west":{"texture":"#m"},"up":{"texture":"#m"},"down":{"texture":"#m"}}},{"from":[9,6,1],"to":[10,9,2],"faces":{"north":{"texture":"#m"},"south":{"texture":"#m"},"east":{"texture":"#m"},"west":{"texture":"#m"},"up":{"texture":"#m"},"down":{"texture":"#m"}}}]}',
+            nightstand: '{"textures":{"w":"realinteract:block/oak_wood","d":"realinteract:block/dark_wood","m":"realinteract:block/handle_metal"},"elements":[{"from":[2,0,2],"to":[14,12,14],"faces":{"north":{"texture":"#w"},"south":{"texture":"#w"},"east":{"texture":"#d"},"west":{"texture":"#d"},"up":{"texture":"#d"},"down":{"texture":"#d"}}},{"from":[6,6,1],"to":[10,7,2],"faces":{"north":{"texture":"#m"},"up":{"texture":"#m"},"down":{"texture":"#m"},"east":{"texture":"#m"},"west":{"texture":"#m"}}}]}',
+            dresser:    '{"textures":{"w":"realinteract:block/oak_wood","d":"realinteract:block/dark_wood","m":"realinteract:block/handle_metal"},"elements":[{"from":[1,0,2],"to":[15,14,14],"faces":{"north":{"texture":"#w"},"south":{"texture":"#w"},"east":{"texture":"#d"},"west":{"texture":"#d"},"up":{"texture":"#d"},"down":{"texture":"#d"}}},{"from":[6,10,1],"to":[10,11,2],"faces":{"north":{"texture":"#m"},"up":{"texture":"#m"}}},{"from":[6,6,1],"to":[10,7,2],"faces":{"north":{"texture":"#m"},"up":{"texture":"#m"}}},{"from":[6,2,1],"to":[10,3,2],"faces":{"north":{"texture":"#m"},"up":{"texture":"#m"}}}]}',
+            chair:      '{"textures":{"w":"realinteract:block/oak_wood","d":"realinteract:block/dark_wood"},"elements":[{"from":[3,7,3],"to":[13,9,13],"faces":{"up":{"texture":"#w"},"down":{"texture":"#d"},"north":{"texture":"#w"},"south":{"texture":"#w"},"east":{"texture":"#w"},"west":{"texture":"#w"}}},{"from":[3,9,11],"to":[13,16,13],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"},"up":{"texture":"#d"}}},{"from":[3,0,3],"to":[5,7,5],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[11,0,3],"to":[13,7,5],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[3,0,11],"to":[5,7,13],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[11,0,11],"to":[13,7,13],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}}]}',
+            sofa:       '{"textures":{"c":"realinteract:block/cushion","d":"realinteract:block/dark_wood"},"elements":[{"from":[0,0,2],"to":[16,7,15],"faces":{"up":{"texture":"#c"},"down":{"texture":"#d"},"north":{"texture":"#c"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[0,7,12],"to":[16,15,15],"faces":{"north":{"texture":"#c"},"south":{"texture":"#d"},"up":{"texture":"#c"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[0,7,2],"to":[2,11,12],"faces":{"up":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"},"north":{"texture":"#d"}}},{"from":[14,7,2],"to":[16,11,12],"faces":{"up":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"},"north":{"texture":"#d"}}}]}',
+            shelf:      '{"textures":{"w":"realinteract:block/oak_wood","d":"realinteract:block/dark_wood"},"elements":[{"from":[1,2,10],"to":[15,4,16],"faces":{"up":{"texture":"#w"},"down":{"texture":"#d"},"north":{"texture":"#w"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[1,10,10],"to":[15,12,16],"faces":{"up":{"texture":"#w"},"down":{"texture":"#d"},"north":{"texture":"#w"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[1,0,14],"to":[15,16,16],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"up":{"texture":"#d"},"down":{"texture":"#d"}}}]}',
+            table:      '{"textures":{"w":"realinteract:block/oak_wood","d":"realinteract:block/dark_wood"},"elements":[{"from":[0,13,0],"to":[16,16,16],"faces":{"up":{"texture":"#w"},"down":{"texture":"#d"},"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[1,0,1],"to":[3,13,3],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[13,0,1],"to":[15,13,3],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[1,0,13],"to":[3,13,15],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[13,0,13],"to":[15,13,15],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}}]}'
+        ]
+        itemModels.each { String id, String json ->
+            new File(imDir, id + '.json').text = '{"display":{"gui":{"rotation":[30,225,0],"scale":[0.625,0.625,0.625]},"thirdperson_righthand":{"rotation":[75,45,0],"scale":[0.375,0.375,0.375]},"firstperson_righthand":{"rotation":[0,45,0],"scale":[0.4,0.4,0.4]}},' + json.substring(1)
+        }
+    }
+}
+tasks.named('processResources') { dependsOn 'generateAssets' }
+
+jar {
+    manifest {
+        attributes([
+            'Specification-Title': 'realinteract',
+            'Implementation-Title': 'Real Interact',
+            'Implementation-Version': project.version,
+            'MixinConfigs': 'realinteract.mixins.json'
+        ])
+    }
+    finalizedBy 'reobfJar'
+}
