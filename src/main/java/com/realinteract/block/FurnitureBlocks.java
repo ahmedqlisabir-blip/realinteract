@@ -44,8 +44,10 @@ public class FurnitureBlocks {
     }
 
     public static class WardrobeBlock extends BaseFurniture implements EntityBlock {
-        private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 24, 15);
-        @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return SHAPE; }
+        private static final VoxelShape SHAPE = Block.box(0, 0, 1, 16, 24, 15);
+        private static final VoxelShape SEL   = Block.box(0, 0, 1, 16, 32, 15);
+        @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return SEL; }
+        @Override public VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return SHAPE; }
         @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new StorageBE(p, s); }
         @Override public InteractionResult use(BlockState s, Level lvl, BlockPos p, Player pl, InteractionHand h, BlockHitResult hit) {
             if (h != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
@@ -62,7 +64,7 @@ public class FurnitureBlocks {
     }
 
     public static class NightstandBlock extends BaseFurniture implements EntityBlock {
-        private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 12, 14);
+        private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 15, 15);
         @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return SHAPE; }
         @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new StorageBE(p, s); }
         @Override public InteractionResult use(BlockState s, Level lvl, BlockPos p, Player pl, InteractionHand h, BlockHitResult hit) {
@@ -80,14 +82,14 @@ public class FurnitureBlocks {
     }
 
     public static class DresserBlock extends BaseFurniture implements EntityBlock {
-        private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 14, 15);
+        private static final VoxelShape SHAPE = Block.box(0, 0, 1, 16, 17, 15);
         @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return SHAPE; }
         @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new StorageBE(p, s); }
         @Override public InteractionResult use(BlockState s, Level lvl, BlockPos p, Player pl, InteractionHand h, BlockHitResult hit) {
             if (h != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
             if (!lvl.isClientSide && pl instanceof ServerPlayer sp) {
                 double relY = hit.getLocation().y - p.getY();
-                int drawer = relY < 0.30 ? 0 : (relY < 0.60 ? 1 : 2);
+                int drawer = relY < 0.36 ? 0 : (relY < 0.68 ? 1 : 2);
                 String name = drawer == 0 ? "Нижний ящик" : (drawer == 1 ? "Средний ящик" : "Верхний ящик");
                 InteractionEvents.queueStorageOpen(sp, p, drawer, false, name,
                         RealInteractNetwork.ANIM_DRAWER, (float) (hit.getLocation().y - sp.getY()));
@@ -121,7 +123,7 @@ public class FurnitureBlocks {
     }
 
     public static class ShelfBlock extends BaseFurniture implements EntityBlock {
-        private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 16, 15);
+        private static final VoxelShape SHAPE = Block.box(0, 0, 1, 16, 17, 16);
         @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return SHAPE; }
         @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new DisplayBE(p, s); }
         @Override public InteractionResult use(BlockState s, Level lvl, BlockPos p, Player pl, InteractionHand h, BlockHitResult hit) {
@@ -130,7 +132,7 @@ public class FurnitureBlocks {
                 int slot = (hit.getLocation().y - p.getY() >= 0.5) ? 1 : 0;
                 ItemStack got = be.interactSlot(slot, sp.getMainHandItem());
                 if (!got.isEmpty() && !sp.getInventory().add(got)) sp.drop(got, false);
-                RealInteractNetwork.broadcastAnim(sp, RealInteractNetwork.ANIM_SHELF, (float) (hit.getLocation().y - sp.getY()), 12);
+                RealInteractNetwork.broadcastAnim(sp, RealInteractNetwork.ANIM_SHELF, (float) (hit.getLocation().y - sp.getY()), 16);
             }
             return InteractionResult.sidedSuccess(lvl.isClientSide);
         }
@@ -149,7 +151,7 @@ public class FurnitureBlocks {
             if (!lvl.isClientSide && pl instanceof ServerPlayer sp && lvl.getBlockEntity(p) instanceof DisplayBE be) {
                 ItemStack got = be.interactSlot(0, sp.getMainHandItem());
                 if (!got.isEmpty() && !sp.getInventory().add(got)) sp.drop(got, false);
-                RealInteractNetwork.broadcastAnim(sp, RealInteractNetwork.ANIM_SHELF, (float) (hit.getLocation().y - sp.getY()), 12);
+                RealInteractNetwork.broadcastAnim(sp, RealInteractNetwork.ANIM_SHELF, (float) (hit.getLocation().y - sp.getY()), 16);
             }
             return InteractionResult.sidedSuccess(lvl.isClientSide);
         }
