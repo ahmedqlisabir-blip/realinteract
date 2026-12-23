@@ -20,6 +20,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 
 public class FurnitureBlockEntities {
 
@@ -77,6 +78,11 @@ public class FurnitureBlockEntities {
         private void sync() {
             setChanged();
             if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+
+        @Override
+        public AABB getRenderBoundingBox() {
+            return new AABB(worldPosition).expandTowards(0, 1.3, 0).inflate(0.5);
         }
 
         @Override protected void saveAdditional(CompoundTag t) {
