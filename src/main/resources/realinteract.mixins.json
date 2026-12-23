@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.realinteract.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "realinteract.refmap.json",
+  "client": [
+    "PlayerModelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
