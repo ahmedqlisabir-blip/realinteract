@@ -26,8 +26,7 @@ public class FurnitureBlockEntities {
     public static class StorageBE extends BlockEntity {
         public final NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);
         public final int[] openCounts = new int[3];
-        public int openMask = 0; // бит 0..2: открыта ли дверца или конкретный ящик
-        // Плавная интерполяция на клиенте (60+ FPS)
+        public int openMask = 0;
         public final float[] anim = new float[3];
 
         public StorageBE(BlockPos pos, BlockState state) {
@@ -115,7 +114,10 @@ public class FurnitureBlockEntities {
         @Override public ItemStack removeItemNoUpdate(int i) { return ContainerHelper.takeItem(be.items, offset + i); }
         @Override public void setItem(int i, ItemStack s) { be.items.set(offset + i, s); be.setChanged(); }
         @Override public void setChanged() { be.setChanged(); }
-        @Override public boolean stillValid(Player p) { return p.distanceToSqr(be.worldPosition.getX() + 0.5, be.worldPosition.getY() + 0.5, be.worldPosition.getZ() + 0.5) < 64.0D; }
+        @Override public boolean stillValid(Player p) {
+            BlockPos pos = be.getBlockPos();
+            return p.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) < 64.0D;
+        }
         @Override public void clearContent() { for (int i = 0; i < size; i++) be.items.set(offset + i, ItemStack.EMPTY); be.setChanged(); }
     }
 
