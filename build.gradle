@@ -39,20 +39,62 @@ tasks.register('generateAssets') {
         System.setProperty('java.awt.headless', 'true')
         [texDir, bsDir, bmDir, imDir].each { it.mkdirs() }
 
-        def makeTex = { String name, List palette ->
+        def makeGrain = { String name, List pal, boolean vert ->
             def img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
             for (int y = 0; y < 16; y++) {
                 for (int x = 0; x < 16; x++) {
-                    int idx = (y % 4 == 0) ? 0 : ((x + y * 3) % 7 == 0 ? 3 : ((x * 5 + y) % 5 == 0 ? 2 : 1))
-                    img.setRGB(x, y, (int) palette[idx])
+                    int a = vert ? x : y
+                    int b = vert ? y : x
+                    int n = (a * 3 + b) % 11
+                    int idx = (n == 0) ? 0 : (n <= 2 ? 3 : (n >= 9 ? 2 : 1))
+                    img.setRGB(x, y, (int) pal[idx])
                 }
             }
             ImageIO.write(img, 'PNG', new File(texDir, name + '.png'))
         }
-        makeTex('oak_wood',     [(int)0xFF6B4728,(int)0xFF9A6D41,(int)0xFFAD7D4D,(int)0xFF815933])
-        makeTex('dark_wood',    [(int)0xFF3A2312,(int)0xFF5A3A21,(int)0xFF6E482B,(int)0xFF492E19])
-        makeTex('handle_metal', [(int)0xFF8F6F30,(int)0xFFC9A452,(int)0xFFE2C374,(int)0xFFB08D40])
-        makeTex('cushion',      [(int)0xFF5A2125,(int)0xFF7D3438,(int)0xFF924347,(int)0xFF6C2B2E])
+        makeGrain('oak_wood',  [(int)0xFF8C6239,(int)0xFFA57748,(int)0xFFB48555,(int)0xFF966B3F], true)
+        makeGrain('dark_wood', [(int)0xFF3E2818,(int)0xFF533622,(int)0xFF63422B,(int)0xFF492E1C], true)
+
+        // Филёнчатая текстура для дверец шкафа и фасадов ящиков
+        def pan = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                int col
+                boolean outer = (x == 0 || y == 0 || x == 15 || y == 15)
+                boolean frame = (x == 1 || y == 1 || x == 14 || y == 14)
+                boolean innerDark = ((x == 3 || y == 3) && x >= 3 && x <= 12 && y >= 3 && y <= 12)
+                boolean innerLite = ((x == 12 || y == 12) && x >= 3 && x <= 12 && y >= 3 && y <= 12)
+                boolean mid = (x > 3 && x < 12 && y > 3 && y < 12)
+                if (outer) col = (int) 0xFF4E331F
+                else if (frame) col = (int) 0xFF7D5634
+                else if (innerDark) col = (int) 0xFF6A482A
+                else if (innerLite) col = (int) 0xFFBC8D5C
+                else if (mid) col = (((x * 3 + y) % 9 == 0) ? (int) 0xFF966B40 : (int) 0xFFA6784B)
+                else col = (int) 0xFF8D633B
+                pan.setRGB(x, y, col)
+            }
+        }
+        ImageIO.write(pan, 'PNG', new File(texDir, 'panel_wood.png'))
+
+        // Матовая латунь для ручек
+        def met = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                int c = ((x + y) % 5 == 0) ? (int) 0xFFE8CC82 : ((x % 4 == 0) ? (int) 0xFFB89242 : (int) 0xFFD4AE58)
+                met.setRGB(x, y, c)
+            }
+        }
+        ImageIO.write(met, 'PNG', new File(texDir, 'handle_metal.png'))
+
+        // Бордовая ткань для дивана и подушек
+        def cu = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                int c = ((x + y) % 2 == 0) ? (int) 0xFF7D3438 : (((x * 3 + y) % 7 == 0) ? (int) 0xFF924448 : (int) 0xFF6C2B2F)
+                cu.setRGB(x, y, c)
+            }
+        }
+        ImageIO.write(cu, 'PNG', new File(texDir, 'cushion.png'))
 
         ['wardrobe','nightstand','dresser','shelf','table'].each { String id ->
             new File(bsDir, id + '.json').text = '{"variants":{"":{"model":"realinteract:block/' + id + '"}}}'
@@ -63,13 +105,13 @@ tasks.register('generateAssets') {
         }
 
         def itemModels = [
-            wardrobe:   '{"textures":{"particle":"realinteract:block/oak_wood","w":"realinteract:block/oak_wood","d":"realinteract:block/dark_wood","m":"realinteract:block/handle_metal"},"elements":[{"from":[1,0,2],"to":[15,16,14],"faces":{"north":{"texture":"#w"},"south":{"texture":"#w"},"east":{"texture":"#d"},"west":{"texture":"#d"},"up":{"texture":"#d"},"down":{"texture":"#d"}}},{"from":[6,6,1],"to":[7,9,2],"faces":{"north":{"texture":"#m"},"south":{"texture":"#m"},"east":{"texture":"#m"},"west":{"texture":"#m"},"up":{"texture":"#m"},"down":{"texture":"#m"}}},{"from":[9,6,1],"to":[10,9,2],"faces":{"north":{"texture":"#m"},"south":{"texture":"#m"},"east":{"texture":"#m"},"west":{"texture":"#m"},"up":{"texture":"#m"},"down":{"texture":"#m"}}}]}',
-            nightstand: '{"textures":{"particle":"realinteract:block/oak_wood","w":"realinteract:block/oak_wood","d":"realinteract:block/dark_wood","m":"realinteract:block/handle_metal"},"elements":[{"from":[2,0,2],"to":[14,12,14],"faces":{"north":{"texture":"#w"},"south":{"texture":"#w"},"east":{"texture":"#d"},"west":{"texture":"#d"},"up":{"texture":"#d"},"down":{"texture":"#d"}}},{"from":[6,6,1],"to":[10,7,2],"faces":{"north":{"texture":"#m"},"up":{"texture":"#m"},"down":{"texture":"#m"},"east":{"texture":"#m"},"west":{"texture":"#m"}}}]}',
-            dresser:    '{"textures":{"particle":"realinteract:block/oak_wood","w":"realinteract:block/oak_wood","d":"realinteract:block/dark_wood","m":"realinteract:block/handle_metal"},"elements":[{"from":[1,0,2],"to":[15,14,14],"faces":{"north":{"texture":"#w"},"south":{"texture":"#w"},"east":{"texture":"#d"},"west":{"texture":"#d"},"up":{"texture":"#d"},"down":{"texture":"#d"}}},{"from":[6,10,1],"to":[10,11,2],"faces":{"north":{"texture":"#m"},"up":{"texture":"#m"}}},{"from":[6,6,1],"to":[10,7,2],"faces":{"north":{"texture":"#m"},"up":{"texture":"#m"}}},{"from":[6,2,1],"to":[10,3,2],"faces":{"north":{"texture":"#m"},"up":{"texture":"#m"}}}]}',
-            chair:      '{"textures":{"particle":"realinteract:block/oak_wood","w":"realinteract:block/oak_wood","d":"realinteract:block/dark_wood"},"elements":[{"from":[3,7,3],"to":[13,9,13],"faces":{"up":{"texture":"#w"},"down":{"texture":"#d"},"north":{"texture":"#w"},"south":{"texture":"#w"},"east":{"texture":"#w"},"west":{"texture":"#w"}}},{"from":[3,9,11],"to":[13,16,13],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"},"up":{"texture":"#d"}}},{"from":[3,0,3],"to":[5,7,5],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[11,0,3],"to":[13,7,5],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[3,0,11],"to":[5,7,13],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[11,0,11],"to":[13,7,13],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}}]}',
-            sofa:       '{"textures":{"particle":"realinteract:block/cushion","c":"realinteract:block/cushion","d":"realinteract:block/dark_wood"},"elements":[{"from":[0,0,2],"to":[16,7,15],"faces":{"up":{"texture":"#c"},"down":{"texture":"#d"},"north":{"texture":"#c"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[0,7,12],"to":[16,15,15],"faces":{"north":{"texture":"#c"},"south":{"texture":"#d"},"up":{"texture":"#c"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[0,7,2],"to":[2,11,12],"faces":{"up":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"},"north":{"texture":"#d"}}},{"from":[14,7,2],"to":[16,11,12],"faces":{"up":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"},"north":{"texture":"#d"}}}]}',
-            shelf:      '{"textures":{"particle":"realinteract:block/oak_wood","w":"realinteract:block/oak_wood","d":"realinteract:block/dark_wood"},"elements":[{"from":[1,2,10],"to":[15,4,16],"faces":{"up":{"texture":"#w"},"down":{"texture":"#d"},"north":{"texture":"#w"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[1,10,10],"to":[15,12,16],"faces":{"up":{"texture":"#w"},"down":{"texture":"#d"},"north":{"texture":"#w"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[1,0,14],"to":[15,16,16],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"up":{"texture":"#d"},"down":{"texture":"#d"}}}]}',
-            table:      '{"textures":{"particle":"realinteract:block/oak_wood","w":"realinteract:block/oak_wood","d":"realinteract:block/dark_wood"},"elements":[{"from":[0,13,0],"to":[16,16,16],"faces":{"up":{"texture":"#w"},"down":{"texture":"#d"},"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[1,0,1],"to":[3,13,3],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[13,0,1],"to":[15,13,3],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[1,0,13],"to":[3,13,15],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[13,0,13],"to":[15,13,15],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}}]}'
+            wardrobe:   '{"textures":{"particle":"realinteract:block/oak_wood","p":"realinteract:block/panel_wood","d":"realinteract:block/dark_wood","m":"realinteract:block/handle_metal"},"elements":[{"from":[1,0,2],"to":[15,16,14],"faces":{"north":{"texture":"#p"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"},"up":{"texture":"#d"},"down":{"texture":"#d"}}},{"from":[0,15,1],"to":[16,16,15],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"},"up":{"texture":"#d"}}},{"from":[6,6,1],"to":[7,10,2],"faces":{"north":{"texture":"#m"},"east":{"texture":"#m"},"west":{"texture":"#m"},"up":{"texture":"#m"},"down":{"texture":"#m"}}},{"from":[9,6,1],"to":[10,10,2],"faces":{"north":{"texture":"#m"},"east":{"texture":"#m"},"west":{"texture":"#m"},"up":{"texture":"#m"},"down":{"texture":"#m"}}}]}',
+            nightstand: '{"textures":{"particle":"realinteract:block/oak_wood","p":"realinteract:block/panel_wood","w":"realinteract:block/oak_wood","d":"realinteract:block/dark_wood","m":"realinteract:block/handle_metal"},"elements":[{"from":[2,0,2],"to":[14,11,14],"faces":{"north":{"texture":"#p"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"},"down":{"texture":"#d"}}},{"from":[1,11,1],"to":[15,12,15],"faces":{"north":{"texture":"#w"},"south":{"texture":"#w"},"east":{"texture":"#w"},"west":{"texture":"#w"},"up":{"texture":"#d"}}},{"from":[6,6,1],"to":[10,7,2],"faces":{"north":{"texture":"#m"},"up":{"texture":"#m"},"down":{"texture":"#m"},"east":{"texture":"#m"},"west":{"texture":"#m"}}}]}',
+            dresser:    '{"textures":{"particle":"realinteract:block/oak_wood","p":"realinteract:block/panel_wood","d":"realinteract:block/dark_wood","m":"realinteract:block/handle_metal"},"elements":[{"from":[1,0,2],"to":[15,13,14],"faces":{"north":{"texture":"#p"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"},"down":{"texture":"#d"}}},{"from":[0,13,1],"to":[16,15,15],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"},"up":{"texture":"#d"}}},{"from":[6,10,1],"to":[10,11,2],"faces":{"north":{"texture":"#m"},"up":{"texture":"#m"}}},{"from":[6,6,1],"to":[10,7,2],"faces":{"north":{"texture":"#m"},"up":{"texture":"#m"}}},{"from":[6,2,1],"to":[10,3,2],"faces":{"north":{"texture":"#m"},"up":{"texture":"#m"}}}]}',
+            chair:      '{"textures":{"particle":"realinteract:block/oak_wood","w":"realinteract:block/oak_wood","d":"realinteract:block/dark_wood","c":"realinteract:block/cushion"},"elements":[{"from":[3,7,3],"to":[13,9,13],"faces":{"up":{"texture":"#c"},"down":{"texture":"#d"},"north":{"texture":"#w"},"south":{"texture":"#w"},"east":{"texture":"#w"},"west":{"texture":"#w"}}},{"from":[3,9,11],"to":[5,16,13],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"},"up":{"texture":"#d"}}},{"from":[11,9,11],"to":[13,16,13],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"},"up":{"texture":"#d"}}},{"from":[5,13,11],"to":[11,16,13],"faces":{"north":{"texture":"#w"},"south":{"texture":"#w"},"up":{"texture":"#d"},"down":{"texture":"#d"}}},{"from":[5,10,11.5],"to":[11,12,12.5],"faces":{"north":{"texture":"#w"},"south":{"texture":"#w"}}},{"from":[3,0,3],"to":[5,7,5],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[11,0,3],"to":[13,7,5],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[3,0,11],"to":[5,7,13],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[11,0,11],"to":[13,7,13],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}}]}',
+            sofa:       '{"textures":{"particle":"realinteract:block/cushion","c":"realinteract:block/cushion","d":"realinteract:block/dark_wood","m":"realinteract:block/handle_metal"},"elements":[{"from":[0,2,2],"to":[16,7,15],"faces":{"up":{"texture":"#c"},"down":{"texture":"#d"},"north":{"texture":"#c"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[0,7,12],"to":[16,15,15],"faces":{"north":{"texture":"#c"},"south":{"texture":"#d"},"up":{"texture":"#c"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[0,2,2],"to":[2,11,14],"faces":{"up":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"},"north":{"texture":"#d"},"south":{"texture":"#d"}}},{"from":[14,2,2],"to":[16,11,14],"faces":{"up":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"},"north":{"texture":"#d"},"south":{"texture":"#d"}}},{"from":[1,0,3],"to":[3,2,5],"faces":{"north":{"texture":"#m"},"south":{"texture":"#m"},"east":{"texture":"#m"},"west":{"texture":"#m"}}},{"from":[13,0,3],"to":[15,2,5],"faces":{"north":{"texture":"#m"},"south":{"texture":"#m"},"east":{"texture":"#m"},"west":{"texture":"#m"}}},{"from":[1,0,12],"to":[3,2,14],"faces":{"north":{"texture":"#m"},"south":{"texture":"#m"},"east":{"texture":"#m"},"west":{"texture":"#m"}}},{"from":[13,0,12],"to":[15,2,14],"faces":{"north":{"texture":"#m"},"south":{"texture":"#m"},"east":{"texture":"#m"},"west":{"texture":"#m"}}}]}',
+            shelf:      '{"textures":{"particle":"realinteract:block/oak_wood","w":"realinteract:block/oak_wood","d":"realinteract:block/dark_wood"},"elements":[{"from":[1,2,9],"to":[15,4,16],"faces":{"up":{"texture":"#w"},"down":{"texture":"#d"},"north":{"texture":"#w"}}},{"from":[1,10,9],"to":[15,12,16],"faces":{"up":{"texture":"#w"},"down":{"texture":"#d"},"north":{"texture":"#w"}}},{"from":[1,0,9],"to":[2,16,16],"faces":{"north":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"},"up":{"texture":"#d"}}},{"from":[14,0,9],"to":[15,16,16],"faces":{"north":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"},"up":{"texture":"#d"}}},{"from":[1,0,14],"to":[15,16,16],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"up":{"texture":"#d"}}}]}',
+            table:      '{"textures":{"particle":"realinteract:block/oak_wood","w":"realinteract:block/oak_wood","d":"realinteract:block/dark_wood","m":"realinteract:block/handle_metal"},"elements":[{"from":[0,14,0],"to":[16,16,16],"faces":{"up":{"texture":"#w"},"down":{"texture":"#d"},"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[1,12,1],"to":[15,14,15],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[1,1,1],"to":[3,12,3],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[13,1,1],"to":[15,12,3],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[1,1,13],"to":[3,12,15],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[13,1,13],"to":[15,12,15],"faces":{"north":{"texture":"#d"},"south":{"texture":"#d"},"east":{"texture":"#d"},"west":{"texture":"#d"}}},{"from":[1,0,1],"to":[3,1,3],"faces":{"north":{"texture":"#m"},"south":{"texture":"#m"},"east":{"texture":"#m"},"west":{"texture":"#m"}}},{"from":[13,0,1],"to":[15,1,3],"faces":{"north":{"texture":"#m"},"south":{"texture":"#m"},"east":{"texture":"#m"},"west":{"texture":"#m"}}},{"from":[1,0,13],"to":[3,1,15],"faces":{"north":{"texture":"#m"},"south":{"texture":"#m"},"east":{"texture":"#m"},"west":{"texture":"#m"}}},{"from":[13,0,13],"to":[15,1,15],"faces":{"north":{"texture":"#m"},"south":{"texture":"#m"},"east":{"texture":"#m"},"west":{"texture":"#m"}}}]}'
         ]
         itemModels.each { String id, String json ->
             new File(imDir, id + '.json').text = '{"display":{"gui":{"rotation":[30,225,0],"scale":[0.625,0.625,0.625]},"thirdperson_righthand":{"rotation":[75,45,0],"scale":[0.375,0.375,0.375]},"firstperson_righthand":{"rotation":[0,45,0],"scale":[0.4,0.4,0.4]}},' + json.substring(1)
