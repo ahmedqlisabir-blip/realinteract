@@ -39,12 +39,12 @@ tasks.register('generateAssets') {
         System.setProperty('java.awt.headless', 'true')
         [texDir, bsDir, bmDir, imDir].each { it.mkdirs() }
 
-        def makeTex = { String name, int[] palette ->
+        def makeTex = { String name, List palette ->
             def img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
             for (int y = 0; y < 16; y++) {
                 for (int x = 0; x < 16; x++) {
                     int idx = (y % 4 == 0) ? 0 : ((x + y * 3) % 7 == 0 ? 3 : ((x * 5 + y) % 5 == 0 ? 2 : 1))
-                    img.setRGB(x, y, palette[idx])
+                    img.setRGB(x, y, (int) palette[idx])
                 }
             }
             ImageIO.write(img, 'PNG', new File(texDir, name + '.png'))
